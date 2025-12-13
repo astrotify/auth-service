@@ -8,10 +8,10 @@ import (
 	"auth-service/internal/jwt"
 	"auth-service/internal/service"
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/crypto/bcrypt"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type AuthGrpcHandler struct {
@@ -35,7 +35,12 @@ func (h *AuthGrpcHandler) Register(ctx context.Context, req *authGrpc.RegisterRe
 	})
 
 	if err != nil {
-		return nil, errors.GetError(err)
+		authError := errors.GetError(err)
+		return &authGrpc.AuthResponse{
+			Success: false,
+			Message: authError.Message,
+			Code:    authError.ErrorCode,
+		}, nil
 	}
 
 	return &authGrpc.AuthResponse{
@@ -68,7 +73,12 @@ func (h *AuthGrpcHandler) Login(ctx context.Context, req *authGrpc.LoginRequest)
 	}
 
 	if err != nil {
-		return nil, errors.GetError(err)
+		authError := errors.GetError(err)
+		return &authGrpc.AuthResponse{
+			Success: false,
+			Message: authError.Message,
+			Code:    authError.ErrorCode,
+		}, nil
 	}
 
 	return &authGrpc.AuthResponse{
@@ -82,11 +92,16 @@ func (h *AuthGrpcHandler) Login(ctx context.Context, req *authGrpc.LoginRequest)
 	}, nil
 }
 
-func (h *AuthGrpcHandler) VerifyAccessToken(ctx context.Context, req *authGrpc.VerifyTokenRequest) (*authGrpc.VerifyTokenResponse, error) {
+func (h *AuthGrpcHandler) VerifyToken(ctx context.Context, req *authGrpc.VerifyTokenRequest) (*authGrpc.VerifyTokenResponse, error) {
 	tokens, err := h.authService.VerifyAccessToken(req.GetAccessToken())
 
 	if err != nil {
-		return nil, errors.GetError(err)
+		authError := errors.GetError(err)
+		return &authGrpc.VerifyTokenResponse{
+			Success: false,
+			Message: authError.Message,
+			Code:    authError.ErrorCode,
+		}, nil
 	}
 
 	return &authGrpc.VerifyTokenResponse{
@@ -103,7 +118,12 @@ func (h *AuthGrpcHandler) RefreshToken(ctx context.Context, req *authGrpc.Refres
 	account, tokens, err := h.authService.RefreshToken(ctx, req.GetRefreshToken())
 
 	if err != nil {
-		return nil, errors.GetError(err)
+		authError := errors.GetError(err)
+		return &authGrpc.AuthResponse{
+			Success: false,
+			Message: authError.Message,
+			Code:    authError.ErrorCode,
+		}, nil
 	}
 
 	return &authGrpc.AuthResponse{
@@ -121,7 +141,12 @@ func (h *AuthGrpcHandler) Logout(ctx context.Context, req *authGrpc.LogoutReques
 	err := h.authService.Logout(ctx, req.GetRefreshToken())
 
 	if err != nil {
-		return nil, errors.GetError(err)
+		authError := errors.GetError(err)
+		return &authGrpc.MessageResponse{
+			Success: false,
+			Message: authError.Message,
+			Code:    authError.ErrorCode,
+		}, nil
 	}
 
 	return &authGrpc.MessageResponse{
@@ -135,7 +160,12 @@ func (h *AuthGrpcHandler) GetProfile(ctx context.Context, req *authGrpc.GetProfi
 	account, err := h.authService.GetAccountInfo(ctx, req.GetAccountId())
 
 	if err != nil {
-		return nil, errors.GetError(err)
+		authError := errors.GetError(err)
+		return &authGrpc.GetProfileResponse{
+			Success: false,
+			Message: authError.Message,
+			Code:    authError.ErrorCode,
+		}, nil
 	}
 
 	return &authGrpc.GetProfileResponse{
@@ -173,14 +203,24 @@ func (h *AuthGrpcHandler) UpdateProfile(ctx context.Context, req *authGrpc.Updat
 	if req.Password != nil {
 		hashedPassword, err := bcrypt.GenerateFromPassword([]byte(*req.Password), bcrypt.DefaultCost)
 		if err != nil {
-			return nil, errors.ErrInternalError
+			authError := errors.GetError(err)
+			return &authGrpc.UpdateProfileResponse{
+				Success: false,
+				Message: authError.Message,
+				Code:    authError.ErrorCode,
+			}, nil
 		}
 		params.Password = pgtype.Text{String: string(hashedPassword), Valid: true}
 	}
 
 	account, err := h.authService.UpdateAccountInfo(ctx, req.GetAccountId(), params)
 	if err != nil {
-		return nil, errors.GetError(err)
+		authError := errors.GetError(err)
+		return &authGrpc.UpdateProfileResponse{
+			Success: false,
+			Message: authError.Message,
+			Code:    authError.ErrorCode,
+		}, nil
 	}
 
 	return &authGrpc.UpdateProfileResponse{
@@ -208,11 +248,11 @@ func accountToProto(account *db.Account) *authGrpc.Account {
 		AvatarUrl:  account.AvatarUrl.String,
 		IsVerified: account.IsVerified,
 		Status:     stringToAccountStatus(account.Status),
-		CreatedAt: func() *timestamppb.Timestamp {
+		CreatedAt: func() string {
 			if account.CreatedAt.Valid {
-				return timestamppb.New(account.CreatedAt.Time)
+				return account.CreatedAt.Time.UTC().Format(time.RFC3339)
 			}
-			return nil
+			return ""
 		}(),
 	}
 }

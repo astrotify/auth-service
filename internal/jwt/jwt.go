@@ -29,7 +29,7 @@ type TokenClaims struct {
 type TokenPair struct {
 	AccessToken  string
 	RefreshToken string
-	ExpiresIn    int64
+	ExpiresIn    string
 }
 
 func NewJWTService(secret string, accessExpiry, refreshExpiry time.Duration) *JWTService {
@@ -54,7 +54,7 @@ func (j *JWTService) GenerateTokenPair(userID int32) (*TokenPair, error) {
 	return &TokenPair{
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
-		ExpiresIn:    int64(j.accessExpiry.Seconds()),
+		ExpiresIn:    time.Now().Add(j.accessExpiry).UTC().Format(time.RFC3339),
 	}, nil
 }
 

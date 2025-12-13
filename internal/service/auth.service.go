@@ -42,7 +42,18 @@ func (s *AuthService) Register(ctx context.Context, params db.CreateAccountParam
 		return nil, nil, autherrors.ErrUserExists
 	}
 
-	newAccount, err := s.queries.CreateAccount(ctx, params)
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(params.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, nil, autherrors.ErrInternalError
+	}
+
+	newAccount, err := s.queries.CreateAccount(ctx, db.CreateAccountParams{
+		Email:    params.Email,
+		Password: string(hashedPassword),
+		FullName: params.FullName,
+		Phone:    params.Phone,
+		Username: params.Username,
+	})
 
 	if err != nil {
 		return nil, nil, err
