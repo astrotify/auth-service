@@ -1,14 +1,15 @@
 package grpc
 
 import (
+	"context"
+	"time"
+
 	authGrpc "auth-service/go-proto/modules/auth"
 	grpc "auth-service/go-proto/services"
 	"auth-service/internal/database/db"
 	"auth-service/internal/errors"
 	"auth-service/internal/jwt"
 	"auth-service/internal/service"
-	"context"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/crypto/bcrypt"
@@ -33,7 +34,6 @@ func (h *AuthGrpcHandler) Register(ctx context.Context, req *authGrpc.RegisterRe
 		Phone:    req.GetPhone(),
 		Username: req.GetUsername(),
 	})
-
 	if err != nil {
 		authError := errors.GetError(err)
 		return &authGrpc.AuthResponse{
@@ -55,7 +55,6 @@ func (h *AuthGrpcHandler) Register(ctx context.Context, req *authGrpc.RegisterRe
 }
 
 func (h *AuthGrpcHandler) Login(ctx context.Context, req *authGrpc.LoginRequest) (*authGrpc.AuthResponse, error) {
-
 	var (
 		account *db.Account
 		tokens  *jwt.TokenPair
@@ -94,7 +93,6 @@ func (h *AuthGrpcHandler) Login(ctx context.Context, req *authGrpc.LoginRequest)
 
 func (h *AuthGrpcHandler) VerifyToken(ctx context.Context, req *authGrpc.VerifyTokenRequest) (*authGrpc.VerifyTokenResponse, error) {
 	tokens, err := h.authService.VerifyAccessToken(req.GetAccessToken())
-
 	if err != nil {
 		authError := errors.GetError(err)
 		return &authGrpc.VerifyTokenResponse{
@@ -116,7 +114,6 @@ func (h *AuthGrpcHandler) VerifyToken(ctx context.Context, req *authGrpc.VerifyT
 
 func (h *AuthGrpcHandler) RefreshToken(ctx context.Context, req *authGrpc.RefreshTokenRequest) (*authGrpc.AuthResponse, error) {
 	account, tokens, err := h.authService.RefreshToken(ctx, req.GetRefreshToken())
-
 	if err != nil {
 		authError := errors.GetError(err)
 		return &authGrpc.AuthResponse{
@@ -139,7 +136,6 @@ func (h *AuthGrpcHandler) RefreshToken(ctx context.Context, req *authGrpc.Refres
 
 func (h *AuthGrpcHandler) Logout(ctx context.Context, req *authGrpc.LogoutRequest) (*authGrpc.MessageResponse, error) {
 	err := h.authService.Logout(ctx, req.GetRefreshToken())
-
 	if err != nil {
 		authError := errors.GetError(err)
 		return &authGrpc.MessageResponse{
@@ -158,7 +154,6 @@ func (h *AuthGrpcHandler) Logout(ctx context.Context, req *authGrpc.LogoutReques
 
 func (h *AuthGrpcHandler) GetProfile(ctx context.Context, req *authGrpc.GetProfileRequest) (*authGrpc.GetProfileResponse, error) {
 	account, err := h.authService.GetAccountInfo(ctx, req.GetAccountId())
-
 	if err != nil {
 		authError := errors.GetError(err)
 		return &authGrpc.GetProfileResponse{
