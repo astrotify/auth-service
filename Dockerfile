@@ -33,8 +33,8 @@ RUN mkdir -p go-proto && \
     --proto_path=proto \
     proto/modules/*.proto proto/services/*.proto && \
     if [ -d "auth-service/go-proto" ]; then \
-    mv order-service/go-proto/* go-proto/ 2>/dev/null || true; \
-    rm -rf order-service; \
+    mv auth-service/go-proto/* go-proto/ 2>/dev/null || true; \
+    rm -rf auth-service; \
     fi && \
     find go-proto -name "*.pb.go" -type f -exec sed -i 's|"go-proto/|"auth-service/go-proto/|g' {} \; && \
     echo "✅ Proto files generated!"
@@ -68,6 +68,6 @@ EXPOSE 7001
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD nc -z localhost 5001 || exit 1
+    CMD nc -z localhost 7001 || exit 1
 
 CMD ["./auth-service"]
