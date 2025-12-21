@@ -17,7 +17,13 @@ func StartGRPCServer(port int, handler *AuthGrpcHandler) error {
 		return fmt.Errorf("failed to listen: %w", err)
 	}
 
-	s := grpc.NewServer()
+	// Create server with interceptors for automatic logging
+	s := grpc.NewServer(
+		grpc.ChainUnaryInterceptor(
+			RecoveryInterceptor(), // Recover from panics first
+			LoggingInterceptor(),  // Then log all requests/responses
+		),
+	)
 	authGrpc.RegisterAuthGRPCServiceServer(s, handler)
 
 	// Enable reflection for testing
