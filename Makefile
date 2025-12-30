@@ -9,6 +9,9 @@ endif
 # Database connection string
 DB_URL = postgresql://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=disable&timezone=$(DB_TIMEZONE)
 
+# Default migrations path (can be overridden in .env)
+MIGRATIONS_PATH ?= internal/shared/database/migrations
+
 # Setup
 setup:
 	@echo "Setting up auth service..."

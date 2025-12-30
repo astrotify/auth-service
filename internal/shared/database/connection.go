@@ -1,7 +1,7 @@
 package database
 
 import (
-	"auth-service/internal/database/db"
+	"auth-service/internal/shared/database/db"
 	"context"
 	"fmt"
 	"log"
